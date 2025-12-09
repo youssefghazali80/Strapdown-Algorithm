@@ -44,6 +44,7 @@ Geodetic coordinates are updated based on the curvature radii of the Earth ellip
 $$\dot{L} = \frac{v_N}{R_N + h}, \quad \dot{\lambda} = \frac{v_E}{(R_E + h)\cos L}, \quad \dot{h} = -v_D$$
 
 ## 📂 Project Structure
+```text
 ├── data/
 │   └── IMAR_2018.mat      # Raw flight data (IMU + Reference GPS)
 ├── src/
