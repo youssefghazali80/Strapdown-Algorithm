@@ -6,6 +6,8 @@ def initialization(imardata, time_init):
 
     idximu = np.where((imardata.imutime>time_init[0]) & (imardata.imutime<time_init[1]))[0]
     idxgps = np.where((imardata.gpstime>time_init[0]) & (imardata.gpstime<time_init[1]))[0]
+    if idximu.size == 0 or idxgps.size == 0:
+        raise ValueError("Initialization interval must contain both IMU and GNSS samples.")
     time = imardata.imutime[idximu]
     rpydata = imardata.rpy_ned[idximu,:]
     gpsdata = imardata.gps_lla[idxgps,:]
@@ -14,11 +16,11 @@ def initialization(imardata, time_init):
     omg = imardata.omg
 
     # 1.1 TODO Mean lattitude, longitude, altitude
-    Lat_b_old = np.mean(gpsdata[:,0])
-    Long_b_old = np.mean(gpsdata[:,1])
+    Long_b_old = np.mean(gpsdata[:,0])
+    Lat_b_old = np.mean(gpsdata[:,1])
     h_b_old = np.mean(gpsdata[:,2])
 
-    lla0 = np.array( [Lat_b_old, Long_b_old, h_b_old] )
+    lla0 = np.array( [Long_b_old, Lat_b_old, h_b_old] )
 
     # 1.2. TODO Compute initial velocity (North, East, Down [m s^-1])
     v0 = np.array( [0, 0, 0] )
@@ -269,6 +271,8 @@ def refell(sys):
     elif (sys =='WGS84'):
       a=6378137.0
       finv=298.257223563
+    else:
+      raise ValueError(f"Unsupported reference ellipsoid: {sys}")
 
     f=1/finv
     b=a*(1-f)
@@ -304,14 +308,11 @@ def ell2utm(lon,lat,Zone):
     lcm = (Zone*6-183) * (np.pi/180)    # ML --> lcm=deg2rad(Zone*6-183);
 
     ko=0.9996                 # Scale factor
-    No=np.zeros( lat.shape )  # False northing (north)
-    # No(lat<0)=1e7           # False northing (south)
-    np.where(lat < 0, No, 1e7)
+    No = np.where(lat < 0, 1e7, 0.0)  # False northing in the southern hemisphere
     Eo=500000                 # False easting
 
-    lam=lon-lcm
-
-    np.where(lam >= np.pi, lam, lam - 2*np.pi) # lam=lam-(lam >= pi)*(2*pi)
+    # Normalize longitude offset to [-pi, pi) before projection.
+    lam = (lon - lcm + np.pi) % (2 * np.pi) - np.pi
 
     f = 1 - np.sqrt(1 - e2)
     RN = a / ((1 - e2 * np.sin(lat)**2))**0.5
